@@ -3,7 +3,6 @@
 : "${CM_LAUNCHER=dmenu}"
 : "${CM_DIR="${XDG_RUNTIME_DIR-"${TMPDIR-/tmp}"}"}"
 : "${CM_HISTLENGTH=8}"
-: "${CM_MAX_LINE=80}"
 
 major_version=6
 
@@ -25,7 +24,6 @@ Environment variables:
 - $CM_HISTLENGTH: specify the number of lines to show in dmenu/rofi (default: 8)
 - $CM_LAUNCHER: specify a dmenu-compatible launcher (default: dmenu)
 - $CM_OUTPUT_CLIP: if set, output clip selection to stdout
-- $CM_MAX_LINE: max characters per line in dmenu display (default: 80)
 EOF
     exit 0
 fi
@@ -52,32 +50,7 @@ if [[ "$CM_LAUNCHER" == rofi-script ]]; then
         exit
     fi
 else
-    mapfile -t clip_lines < <(list_clips)
-
-    chosen_display=$(
-        for line in "${clip_lines[@]}"; do
-            if (( ${#line} > CM_MAX_LINE )); then
-                printf '%s...\n' "${line:0:CM_MAX_LINE}"
-            else
-                printf '%s\n' "$line"
-            fi
-        done | "$CM_LAUNCHER" "${launcher_args[@]}" "$@"
-    )
-
-    # Map truncated display back to original for cache lookup
-    chosen_line=""
-    for i in "${!clip_lines[@]}"; do
-        orig="${clip_lines[$i]}"
-        if (( ${#orig} > CM_MAX_LINE )); then
-            trunc="${orig:0:CM_MAX_LINE}..."
-        else
-            trunc="$orig"
-        fi
-        if [[ "$trunc" == "$chosen_display" ]]; then
-            chosen_line="$orig"
-            break
-        fi
-    done
+    chosen_line=$(list_clips | "$CM_LAUNCHER" "${launcher_args[@]}" "$@")
 fi
 
 [[ $chosen_line ]] || exit 1
